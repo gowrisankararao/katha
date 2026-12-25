@@ -46,12 +46,21 @@ Open http://localhost:8000
 
 Run the tests: `python -m unittest discover -s tests`
 
+## Host it online (free)
+Katha is a plain Python app, so it runs on hosts like Render:
+1. Create a **Web Service** from this GitHub repo (runtime: Python).
+2. Build command: `pip install "sarvamai==<version from your Sarvam beta guide>"`
+3. Start command: `python app.py`
+4. Environment variables: `SARVAM_API_KEY`, `TTS_MODEL`, `HOST=0.0.0.0`, `BEHIND_PROXY=1`
+5. Optional usage limits to protect your credits: `LIM_STORY` (per visitor per hour), `LIM_TTS`, `DAY_STORY`, `DAY_TTS` (per day, all visitors).
+
 ## Project structure
 ```
 app.py             web server and API routes (standard library only)
 core/config.py     settings, languages, voice catalogue
 core/tags.py       tag cleaning and script splitting (500-character limit, emotion carry-over)
 core/sarvam.py     Sarvam chat, text to speech and speech to text calls
+core/limits.py     per-visitor and daily usage limits for public hosting
 static/            page, styles (css/) and scripts (js/)
 tests/             unit tests
 ```

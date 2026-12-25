@@ -4,6 +4,7 @@ import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from core import config as C
+from core import limits
 from core.sarvam import ApiError, make_story, translate, tts_one, transcribe
 from core.tags import EMOTIONS, SOUNDS, split_script
 
@@ -28,13 +29,23 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         sys.stderr.write("  " + fmt % args + "\n")
 
+    head_only = False
+
     def _send(self, status, body, ctype):
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        self.wfile.write(body)
+        if not self.head_only:
+            self.wfile.write(body)
+
+    def _ip(self):
+        if C.BEHIND_PROXY:
+            fwd = self.headers.get("X-Forwarded-For", "")
+            if fwd:
+                return fwd.split(",")[0].strip()
+        return self.client_address[0]
 
     def _json(self, obj, status=200):
         self._send(status, json.dumps(obj).encode("utf-8"), "application/json; charset=utf-8")
@@ -52,6 +63,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(404, b"Not found", "text/plain")
         self._send(200, f.read_bytes(), TYPES.get(f.suffix, "application/octet-stream"))
 
+    def do_HEAD(self):  # hosting platforms use HEAD for health checks
+        self.head_only = True
+        self.do_GET()
+
     def do_POST(self):
         try:
             n = int(self.headers.get("Content-Length", 0))
@@ -62,6 +77,9 @@ class Handler(BaseHTTPRequestHandler):
             if lang not in C.LANGUAGES:
                 raise ApiError("Unsupported language.", 400)
             route = self.path
+            msg = limits.check(self._ip(), route)
+            if msg:
+                raise ApiError(msg, 429)
 
             if route == "/api/story":
                 topic = str(body.get("topic", "")).strip()[:300]
@@ -101,7 +119,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print(f"\n  Katha is running ->  http://localhost:{C.PORT}")
+    print(f"\n  Katha is running ->  http://localhost:{C.PORT}  (host {C.HOST})")
     print("  API key:", "found" if C.KEY else "MISSING (add SARVAM_API_KEY to .env)")
     print("  Narration model:", "set" if C.TTS_MODEL else "MISSING (add TTS_MODEL to .env)\n")
-    ThreadingHTTPServer(("127.0.0.1", C.PORT), Handler).serve_forever()
+    ThreadingHTTPServer((C.HOST, C.PORT), Handler).serve_forever()

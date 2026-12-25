@@ -21,6 +21,13 @@ CHAT_MODEL = os.environ.get("CHAT_MODEL", "sarvam-105b-conversations")
 TTS_MODEL = os.environ.get("TTS_MODEL", "")      # private: set in .env only
 STT_MODEL = os.environ.get("STT_MODEL", "saarika:v2.5")
 PORT = int(os.environ.get("PORT", "8000"))
+HOST = os.environ.get("HOST") or ("0.0.0.0" if os.environ.get("RENDER") else "127.0.0.1")          # set HOST=0.0.0.0 when hosting online
+BEHIND_PROXY = os.environ.get("BEHIND_PROXY", "1" if os.environ.get("RENDER") else "") == "1"  # trust X-Forwarded-For (hosting)
+# usage limits for a public link (override in the host's environment settings)
+LIM_STORY = int(os.environ.get("LIM_STORY", "12"))   # story/translate/mic calls per IP per hour
+LIM_TTS = int(os.environ.get("LIM_TTS", "90"))       # voice clips per IP per hour
+DAY_STORY = int(os.environ.get("DAY_STORY", "400"))  # all visitors, per day
+DAY_TTS = int(os.environ.get("DAY_TTS", "1500"))
 API = "https://api.sarvam.ai"
 
 LANGUAGES = {
