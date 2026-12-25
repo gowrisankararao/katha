@@ -1,0 +1,107 @@
+"""Katha - stories, performed. Run: python app.py  ->  http://localhost:8000"""
+import json
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from core import config as C
+from core.sarvam import ApiError, make_story, translate, tts_one, transcribe
+from core.tags import EMOTIONS, SOUNDS, split_script
+
+STATIC = C.ROOT / "static"
+TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+         ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png"}
+
+
+def assign_voices(parts, language, narrator_voice):
+    """Narrator uses the chosen voice; each other character gets its own voice."""
+    pool = [v[0] for v in C.voices_for(language) if v[0] != narrator_voice]
+    cast = {"Narrator": narrator_voice}
+    for p in parts:
+        who = p["speaker"]
+        if who not in cast:
+            cast[who] = pool[(len(cast) - 1) % len(pool)] if pool else narrator_voice
+        p["voice"] = cast[who]
+    return cast
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        sys.stderr.write("  " + fmt % args + "\n")
+
+    def _send(self, status, body, ctype):
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, obj, status=200):
+        self._send(status, json.dumps(obj).encode("utf-8"), "application/json; charset=utf-8")
+
+    def do_GET(self):
+        path = self.path.split("?")[0]
+        if path == "/api/config":
+            return self._json({
+                "languages": C.LANGUAGES, "native": C.NATIVE,
+                "voices": [{"id": v[0], "name": v[1], "style": v[2], "lang": v[3]} for v in C.VOICES],
+                "emotions": EMOTIONS, "sounds": SOUNDS,
+                "keySet": bool(C.KEY), "ttsSet": bool(C.TTS_MODEL)})
+        f = (STATIC / ("index.html" if path == "/" else path.lstrip("/"))).resolve()
+        if STATIC.resolve() not in f.parents or not f.is_file():
+            return self._send(404, b"Not found", "text/plain")
+        self._send(200, f.read_bytes(), TYPES.get(f.suffix, "application/octet-stream"))
+
+    def do_POST(self):
+        try:
+            n = int(self.headers.get("Content-Length", 0))
+            if n > 15_000_000:
+                raise ApiError("Request too large.", 413)
+            body = json.loads(self.rfile.read(n) or b"{}")
+            lang = body.get("language", "hi-IN")
+            if lang not in C.LANGUAGES:
+                raise ApiError("Unsupported language.", 400)
+            route = self.path
+
+            if route == "/api/story":
+                topic = str(body.get("topic", "")).strip()[:300]
+                if not topic:
+                    raise ApiError("Please enter a topic.", 400)
+                return self._json({"text": make_story(topic, lang, str(body.get("tone", "warm and magical"))[:60],
+                                                      bool(body.get("cast")))})
+            if route == "/api/translate":
+                text = str(body.get("text", "")).strip()[:4000]
+                if not text:
+                    raise ApiError("There is no text to translate.", 400)
+                return self._json({"text": translate(text, lang)})
+            if route == "/api/split":
+                voice = body.get("voice")
+                if voice not in C.VOICE_IDS:
+                    raise ApiError("Unknown voice.", 400)
+                parts = split_script(str(body.get("text", ""))[:6000])
+                if not parts:
+                    raise ApiError("There is no text to narrate.", 400)
+                cast = assign_voices(parts, lang, voice)
+                names = {v[0]: v[1] for v in C.VOICES}
+                return self._json({"parts": parts, "cast": [
+                    {"name": k, "voice": v, "voiceName": names.get(v, v)} for k, v in cast.items()]})
+            if route == "/api/tts":
+                voice = body.get("voice")
+                if voice not in C.VOICE_IDS:
+                    raise ApiError("Unknown voice.", 400)
+                pace = max(0.5, min(2.0, float(body.get("pace", 1.0))))
+                return self._json({"audio": tts_one(str(body.get("text", "")).strip()[:500], lang, voice, pace)})
+            if route == "/api/transcribe":
+                return self._json({"text": transcribe(body.get("audio", ""), str(body.get("mime", "audio/webm")), lang)})
+            raise ApiError("Not found.", 404)
+        except ApiError as e:
+            self._json({"error": str(e)}, e.status if 400 <= e.status < 600 else 502)
+        except Exception as e:
+            self._json({"error": f"Unexpected error: {e}"}, 500)
+
+
+if __name__ == "__main__":
+    print(f"\n  Katha is running ->  http://localhost:{C.PORT}")
+    print("  API key:", "found" if C.KEY else "MISSING (add SARVAM_API_KEY to .env)")
+    print("  Narration model:", "set" if C.TTS_MODEL else "MISSING (add TTS_MODEL to .env)\n")
+    ThreadingHTTPServer(("127.0.0.1", C.PORT), Handler).serve_forever()

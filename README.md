@@ -1,0 +1,69 @@
+# Katha (कथा) · Stories, performed
+
+> One idea in. A performed audio story out. In 11 Indian languages.
+
+Katha writes a story from a single idea, then **performs it** with emotion, whispers, laughter and a different voice for every character, using **Sarvam AI**.
+
+Built for the **Sarvam Year-End Hackathon** (Beta Testers track).
+
+<!-- Add a screenshot or GIF here: docs/demo.gif -->
+<!-- Add your demo video link here -->
+
+## Why Katha
+Most text-to-speech reads. Stories need to be performed. Katha uses direction tags (`<whisper>`, `<fear>`, `[LAUGH]`) so a story sounds like a person telling it. It is made for bedtime stories, audio for people who prefer listening, and creators who publish in regional languages.
+
+## Sarvam products used
+| Product | How Katha uses it |
+|---|---|
+| **Sarvam's latest TTS model** (beta) | Performs the script with emotion and sound tags, one voice per character |
+| **Sarvam LLM** (`sarvam-105b-conversations`) | Writes the story, as prose or as a cast script, and translates it with the tags preserved |
+| **Sarvam speech to text** (`saarika`) | Lets you speak your story idea instead of typing |
+
+## Languages
+Hindi, English, Bengali, Tamil, Telugu, Gujarati, Kannada, Malayalam, Marathi, Punjabi, Odia.
+
+## Features
+- Speak or type an idea, or tap **Surprise me**
+- Story as prose, or as a **cast script** where each character gets a different voice
+- **Translate** a story into any of the 11 languages, tags kept
+- Editable script with one-tap emotion and sound tags
+- Live audio visualizer, synced transcript, pause, and **download as .wav**
+- **Story library** (saved in your browser) and a shareable **story card** (.png)
+- Light and dark themes, mobile friendly, keyboard shortcuts (`Ctrl+Enter`, `Esc`)
+
+## Run it locally
+Requires Python 3.10+.
+
+```bash
+git clone <this-repo>
+cd katha
+pip install "sarvamai==<version from your Sarvam beta guide>"
+cp .env.example .env      # Windows: copy .env.example .env
+# edit .env: add SARVAM_API_KEY and TTS_MODEL
+python app.py
+```
+Open http://localhost:8000
+
+Run the tests: `python -m unittest discover -s tests`
+
+## Project structure
+```
+app.py             web server and API routes (standard library only)
+core/config.py     settings, languages, voice catalogue
+core/tags.py       tag cleaning and script splitting (500-character limit, emotion carry-over)
+core/sarvam.py     Sarvam chat, text to speech and speech to text calls
+static/            page, styles (css/) and scripts (js/)
+tests/             unit tests
+```
+
+## How it works
+1. Idea (typed or spoken) becomes a story from Sarvam's LLM, with direction tags.
+2. The script is split into sentence-sized parts. The active emotion tag is repeated on each part so the performance does not fade.
+3. Parts are voiced three at a time and played in order, so sound starts after the first line.
+4. In cast mode, each character label (`Mira:`) is assigned its own voice.
+
+## Responsible use
+All voices are **AI-generated**. Katha labels them as such. Your API key stays on your own computer in `.env` and is never committed.
+
+## License
+MIT

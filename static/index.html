@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Katha · कथा — Stories, performed</title>
+<meta name="description" content="Katha writes a story in an Indian language and performs it with emotion, using Sarvam AI.">
+<link rel="icon" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+<div class="orbs"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div></div>
+<div class="grain"></div>
+
+<nav id="nav">
+  <a class="logo" href="#top">KATHA<i>कथा</i></a>
+  <div class="links">
+    <a href="#how">How it works</a><a href="#studio">Studio</a><a href="#library">Library</a><a href="#about">About</a>
+    <button class="iconbtn" id="theme" title="Switch theme" aria-label="Switch theme">Light</button>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="glyphs" id="glyphs" aria-hidden="true"></div>
+  <div class="eyebrow reveal d1">Stories · Performed · In your language</div>
+  <h1 class="reveal d2">Every story<br>deserves a <em>voice</em>.</h1>
+  <p class="sub reveal d3">Give Katha one idea. It writes a story in an Indian language, then performs it with whispers, laughter and fear, using Sarvam's latest TTS model.</p>
+  <div class="cta reveal d4">
+    <a class="btn gold" href="#studio">Begin a story</a>
+    <button class="btn ghost" id="sample">Hear a sample</button>
+  </div>
+  <div class="pills reveal d5">
+    <div class="pill"><b>11</b>languages</div><div class="pill"><b>29</b>voices</div>
+    <div class="pill"><b>12</b>emotion &amp; sound tags</div><div class="pill"><b>Multi-voice</b>casts</div>
+  </div>
+</header>
+
+<div class="marquee" aria-hidden="true"><div class="track" id="track"></div></div>
+<div class="banner" id="banner" hidden><div id="bannerText"></div></div>
+
+<section id="how"><div class="wrap">
+  <div class="sechead"><div class="eyebrow">How it works</div><h2>From a spark to a performance</h2><p>Four steps. No recording studio.</p></div>
+  <div class="how">
+    <div class="card"><div class="num">01</div><h3>Say or type an idea</h3><p>Speak it with the microphone (Sarvam speech to text) or tap Surprise me.</p></div>
+    <div class="card"><div class="num">02</div><h3>Katha writes</h3><p>Sarvam's LLM writes the story with direction tags, as prose or as a cast script.</p></div>
+    <div class="card"><div class="num">03</div><h3>Translate &amp; edit</h3><p>Move the story into any of 11 languages, then edit the script and tags freely.</p></div>
+    <div class="card"><div class="num">04</div><h3>Hear it performed</h3><p>Sarvam's latest TTS model voices every line, with a different voice per character.</p></div>
+  </div>
+</div></section>
+
+<section id="studio"><div class="wrap">
+  <div class="sechead"><div class="eyebrow">The studio</div><h2>Direct your performance</h2><p>Everything runs on Sarvam AI. Press Ctrl+Enter to go faster.</p></div>
+  <div class="studio">
+    <div class="card">
+      <div class="step">I · The idea</div>
+      <label for="topic">What is the story about?</label>
+      <div class="inwrap"><input id="topic" placeholder="A lighthouse keeper who befriends a lost monsoon cloud" autocomplete="off">
+        <button class="mic" id="mic" title="Speak your idea" aria-label="Speak your idea">🎙</button></div>
+      <div class="row">
+        <div><label for="lang">Language</label><select id="lang"></select></div>
+        <div><label for="tone">Mood of the tale</label>
+          <select id="tone"><option>warm and magical</option><option>mysterious and suspenseful</option><option>tender and romantic</option><option>funny and playful</option><option>epic and inspiring</option><option>gentle bedtime story</option></select></div>
+      </div>
+      <div class="toolrow">
+        <label class="switch" title="Narrator plus characters, each with a different voice"><input type="checkbox" id="cast"><i></i>Cast of voices</label>
+        <button class="btn ghost sm" id="surprise">✦ Surprise me</button>
+      </div>
+      <button class="btn gold block" id="compose">✦ Compose story</button>
+
+      <div class="step" style="margin-top:34px">II · The script</div>
+      <textarea id="script" placeholder="Your story appears here. Edit freely, or paste your own text." aria-label="Story script"></textarea>
+      <div class="tags" id="tags"></div>
+      <div class="hint">Tap a tag to insert it. Tags are performed, not spoken. Lines like “Mira: …” get their own voice.</div>
+      <div class="toolrow" style="margin-top:18px">
+        <label for="xlang" style="margin:0">Translate to</label>
+        <select id="xlang" style="width:auto;flex:1;min-width:130px"></select>
+        <button class="btn ghost sm" id="translate">Translate</button>
+        <button class="btn ghost sm" id="save">Save</button>
+      </div>
+    </div>
+
+    <aside class="stage">
+      <div class="card">
+        <div class="step">III · The performance</div>
+        <div class="vis"><canvas id="cv"></canvas><div class="idle" id="idle">The stage is quiet…</div></div>
+        <div class="progress"><i id="bar"></i></div>
+        <label>Narrator voice</label>
+        <div class="chips" id="styles"></div>
+        <select id="voice" style="margin-top:10px" aria-label="Narrator voice"></select>
+        <label>Pace</label>
+        <div class="range"><input type="range" id="pace" min="0.7" max="1.3" step="0.05" value="1" aria-label="Pace"><span id="paceV" style="width:46px;font-size:13px">1.00×</span></div>
+        <button class="btn gold block" id="narrate">▶ Perform</button>
+        <div class="actions">
+          <button class="btn ghost sm" id="pause" disabled>Pause</button>
+          <button class="btn ghost sm" id="dl" disabled>Audio</button>
+          <button class="btn ghost sm" id="cardbtn" disabled>Story card</button>
+        </div>
+        <div class="status" id="status" role="status"></div>
+      </div>
+      <div class="card" id="tcard" hidden>
+        <div class="cast" id="castlist"></div>
+        <div class="transcript" id="tr"></div>
+      </div>
+    </aside>
+  </div>
+</div></section>
+
+<section id="library"><div class="wrap">
+  <div class="sechead"><div class="eyebrow">Your library</div><h2>Stories you have kept</h2><p>Saved in this browser. Open one to edit or perform it again.</p></div>
+  <div class="libgrid" id="libgrid"></div>
+</div></section>
+
+<section id="about"><div class="wrap">
+  <div class="sechead"><div class="eyebrow">About</div><h2>Built on Sarvam AI</h2></div>
+  <div class="about">
+    <div class="card"><h3>Sarvam's latest TTS model</h3><p>Performs the script with emotion and sound tags: happy, sad, fear, whisper, shout, laughs and sighs.</p></div>
+    <div class="card"><h3>Sarvam LLM &amp; speech to text</h3><p>Writes and translates the story, and understands ideas you speak aloud in Indian languages.</p></div>
+    <div class="card"><h3>Made responsibly</h3><p>All voices are AI-generated and labelled as such. Your API key stays on your own computer.</p></div>
+  </div>
+</div></section>
+
+<footer>
+  <div class="serif">KATHA · कथा</div>
+  MADE FOR THE SARVAM YEAR-END HACKATHON · ALL VOICES ARE AI-GENERATED
+</footer>
+<div class="toasts" id="toasts"></div>
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>
