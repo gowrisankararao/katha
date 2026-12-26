@@ -35,6 +35,11 @@ LIM_STORY = int(os.environ.get("LIM_STORY", "12"))   # story/translate/mic calls
 LIM_TTS = int(os.environ.get("LIM_TTS", "90"))       # voice clips per IP per hour
 DAY_STORY = int(os.environ.get("DAY_STORY", "400"))  # all visitors, per day
 DAY_TTS = int(os.environ.get("DAY_TTS", "1500"))
+AGENT_KEY = os.environ.get("SARVAM_AGENT_API_KEY") or os.environ.get("SARVAM_AGENT_KEY", "")   # Voice Agents has its own key (platform > Voice Agents > API keys)
+
+APP_ID = os.environ.get("SARVAM_APP_ID", "")
+ORG_ID = os.environ.get("SARVAM_ORG_ID", "")
+WORKSPACE_ID = os.environ.get("SARVAM_WORKSPACE_ID", "")
 LIM_CLONE = int(os.environ.get("LIM_CLONE", "3"))
 DAY_CLONE = int(os.environ.get("DAY_CLONE", "40"))
 LIM_DOC = int(os.environ.get("LIM_DOC", "4"))        # document reads per IP per hour

@@ -37,6 +37,7 @@ Most text-to-speech reads. Stories need to be performed. Katha uses direction ta
 | **Sarvam Dictate** | Turns your spoken idea into clean text, with fillers removed (plain speech to text is the fallback) |
 | **Sarvam Prism** | The **Check story** button asks Prism typed questions about the story: is it fine for children, what is the mood, how intense is it, each with a probability |
 | **Sarvam Content Studio** (voice cloning) | **Narrate in my own voice**: record 12 seconds (with a consent tick) and Katha reads the story in your cloned voice |
+| **Sarvam Voice Agents** | **Ask the storyteller**: a chat with an agent built on the Sarvam platform, using `sarvam-conv-ai-sdk`. It appears when `SARVAM_APP_ID`, `SARVAM_ORG_ID` and `SARVAM_WORKSPACE_ID` are set |
 | **Sarvam Translate** (Mayura) | Translates a script into 11 languages. Only the words are sent, so speaker labels and direction tags stay exactly in place |
 | **Sarvam Document AI** | Reads a PDF page or a photo of a book, and Katha turns it into a performed story ("Read more books") |
 | **Sarvam Token Factory** | Extra story writers (Gemma 4, GLM 5.3 Flash) you can pick instead of Sarvam 105B |
@@ -52,6 +53,7 @@ Most text-to-speech reads. Stories need to be performed. Katha uses direction ta
 | Bulbul / latest TTS | `core/sarvam.py` `tts_one` |
 | Mayura / Sarvam Translate | `core/sarvam.py` `mayura`, `translate_script` |
 | Document AI | `core/sarvam.py` `parse_document` |
+| Voice Agents | `core/agent.py` `ask` |
 | Content Studio (voice cloning) | `core/sarvam.py` `create_clone`, `clone_tts` |
 
 ## Languages
@@ -92,6 +94,9 @@ Katha is a plain Python app, so it runs on hosts like Render:
 3. Start command: `python app.py`
 4. Environment variables: `SARVAM_API_KEY`, `TTS_MODEL`, `HOST=0.0.0.0`, `BEHIND_PROXY=1`
 5. Optional usage limits to protect your credits: `LIM_STORY` (per visitor per hour), `LIM_TTS`, `DAY_STORY`, `DAY_TTS` (per day, all visitors), `LIM_DOC`, `DAY_DOC` for document reading.
+6. Optional Voice Agents chat: add `sarvam-conv-ai-sdk` to the build command and set `SARVAM_APP_ID`, `SARVAM_ORG_ID`, `SARVAM_WORKSPACE_ID` and `SARVAM_AGENT_API_KEY` (the Voice Agents API key).
+
+For local Voice Agents setup, install `sarvam-conv-ai-sdk` and set the same values in `.env`, then restart the server. If the signed-URL request returns 404, check the three IDs against the same agent in Voice Agents **Deploy with code**; if they match, check the SDK endpoint with Sarvam support.
 
 ## Project structure
 ```

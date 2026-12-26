@@ -75,6 +75,12 @@
       </div>
       <button class="btn gold block" id="compose">✦ Compose story</button>
 
+      <div id="agentbox" hidden>
+        <div class="step" style="margin-top:34px">Ask the storyteller</div>
+        <div class="inwrap"><input id="agentq" placeholder="Ask for story ideas, or how to use Katha" autocomplete="off"></div>
+        <button class="btn ghost sm" id="agentgo" style="margin-top:10px">Ask (Sarvam Voice Agents)</button>
+        <div class="hint" id="agentans"></div>
+      </div>
       <div class="step" style="margin-top:34px">II · The script</div>
       <textarea id="script" placeholder="Your story appears here. Edit freely, or paste your own text." aria-label="Story script"></textarea>
       <div class="tags" id="tags"></div>

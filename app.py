@@ -6,7 +6,7 @@ import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from core import config as C
-from core import limits
+from core import agent, limits
 from core.sarvam import (ApiError, analyze_story, create_clone, is_clone, document_to_script, make_story, parse_document, transcribe, translate,
                          translate_script, tts_one)
 from core.tags import EMOTIONS, SOUNDS, split_script
@@ -69,6 +69,7 @@ class Handler(BaseHTTPRequestHandler):
                 "voices": [{"id": v[0], "name": v[1], "style": v[2], "lang": v[3]} for v in C.VOICES],
                 "emotions": EMOTIONS, "sounds": SOUNDS,
                 "writers": {k: v[0] for k, v in C.WRITERS.items()},
+                "agentSet": agent.configured(),
                 "keySet": bool(C.KEY), "ttsSet": bool(C.TTS_MODEL)})
         f = (STATIC / ("index.html" if path == "/" else path.lstrip("/"))).resolve()
         if STATIC.resolve() not in f.parents or not f.is_file():
@@ -109,6 +110,11 @@ class Handler(BaseHTTPRequestHandler):
                     if e.status in (400, 429):
                         raise
                     return self._json({"text": translate(text, lang), "engine": "Sarvam 105B"})
+            if route == "/api/agent":
+                q = str(body.get("message", "")).strip()
+                if not q:
+                    raise ApiError("Please type a question.", 400)
+                return self._json({"reply": agent.ask(q)})
             if route == "/api/clone":
                 if body.get("consent") is not True:
                     raise ApiError("Please confirm this is your own voice, or that you have the right to use it.", 400)

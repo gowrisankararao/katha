@@ -39,6 +39,7 @@ async function init() {
   const g = $("glyphs"), chars = "कथाகதைకథবাংলাગુજરાતીಕಥೆകഥਕਹਾਣੀଗଳ୍ପ";
   for (let i = 0; i < 16; i++) { const s = document.createElement("span"); s.textContent = chars[i % chars.length]; s.style.cssText = `left:${(i * 6.4) % 100}%;top:${30 + (i * 17) % 60}%;font-size:${60 + (i * 13) % 90}px;animation-duration:${14 + (i * 3) % 12}s;animation-delay:-${i * 2}s`; g.appendChild(s); }
   renderVoices(); renderLibrary();
+  $("agentbox").hidden = !cfg.agentSet;
   const miss = []; if (!cfg.keySet) miss.push("SARVAM_API_KEY"); if (!cfg.ttsSet) miss.push("TTS_MODEL");
   if (miss.length) { $("banner").hidden = false; $("bannerText").textContent = "Setup needed: add " + miss.join(" and ") + " to the .env file, then restart the server."; }
 }
@@ -140,6 +141,13 @@ $("check").onclick = async () => {
     status("Story checked.");
   } catch (e) { status(e.message, 1); }
   busy($("check"), false);
+};
+$("agentgo").onclick = async () => {
+  const q = $("agentq").value.trim(); if (!q) return;
+  busy($("agentgo"), true); $("agentans").textContent = "The storyteller is thinking…";
+  try { const r = await api("/api/agent", { message: q, language: $("lang").value }); $("agentans").textContent = r.reply; }
+  catch (e) { $("agentans").textContent = e.message; }
+  busy($("agentgo"), false);
 };
 $("save").onclick = () => {
   const text = $("script").value.trim(); if (!text) { toast("Nothing to save yet.", true); return; }
