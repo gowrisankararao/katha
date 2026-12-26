@@ -10,6 +10,7 @@ RULES = {
     "/api/translate": (C.LIM_STORY, C.DAY_STORY),
     "/api/transcribe": (C.LIM_STORY, C.DAY_STORY),
     "/api/tts": (C.LIM_TTS, C.DAY_TTS),
+    "/api/document": (C.LIM_DOC, C.DAY_DOC),
 }
 _lock = threading.Lock()
 _ip_hits = {}    # (ip, route) -> [timestamps]

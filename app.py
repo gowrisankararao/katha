@@ -1,11 +1,14 @@
 """Katha - stories, performed. Run: python app.py  ->  http://localhost:8000"""
+import base64
 import json
+import re
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from core import config as C
 from core import limits
-from core.sarvam import ApiError, make_story, translate, tts_one, transcribe
+from core.sarvam import (ApiError, document_to_script, make_story, parse_document, transcribe, translate,
+                         translate_script, tts_one)
 from core.tags import EMOTIONS, SOUNDS, split_script
 
 STATIC = C.ROOT / "static"
@@ -23,6 +26,14 @@ def assign_voices(parts, language, narrator_voice):
             cast[who] = pool[(len(cast) - 1) % len(pool)] if pool else narrator_voice
         p["voice"] = cast[who]
     return cast
+
+
+DOC_TYPES = {"application/pdf", "image/png", "image/jpeg"}
+
+
+def _writer(body):
+    w = str(body.get("writer", "sarvam"))
+    return w if w in C.WRITERS else "sarvam"
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -57,6 +68,7 @@ class Handler(BaseHTTPRequestHandler):
                 "languages": C.LANGUAGES, "native": C.NATIVE,
                 "voices": [{"id": v[0], "name": v[1], "style": v[2], "lang": v[3]} for v in C.VOICES],
                 "emotions": EMOTIONS, "sounds": SOUNDS,
+                "writers": {k: v[0] for k, v in C.WRITERS.items()},
                 "keySet": bool(C.KEY), "ttsSet": bool(C.TTS_MODEL)})
         f = (STATIC / ("index.html" if path == "/" else path.lstrip("/"))).resolve()
         if STATIC.resolve() not in f.parents or not f.is_file():
@@ -86,12 +98,31 @@ class Handler(BaseHTTPRequestHandler):
                 if not topic:
                     raise ApiError("Please enter a topic.", 400)
                 return self._json({"text": make_story(topic, lang, str(body.get("tone", "warm and magical"))[:60],
-                                                      bool(body.get("cast")))})
+                                                      bool(body.get("cast")), writer=_writer(body))})
             if route == "/api/translate":
                 text = str(body.get("text", "")).strip()[:4000]
                 if not text:
                     raise ApiError("There is no text to translate.", 400)
-                return self._json({"text": translate(text, lang)})
+                try:  # Sarvam Translate (Mayura) first; the chat model is the safety net
+                    return self._json({"text": translate_script(text, lang), "engine": "Sarvam Translate"})
+                except ApiError as e:
+                    if e.status in (400, 429):
+                        raise
+                    return self._json({"text": translate(text, lang), "engine": "Sarvam 105B"})
+            if route == "/api/document":
+                raw = base64.b64decode(str(body.get("file", "")), validate=False)
+                if not raw or len(raw) > 8_000_000:
+                    raise ApiError("Please upload a file smaller than 8 MB.", 400)
+                name = re.sub(r"[^A-Za-z0-9._-]", "_", str(body.get("name", "document")))[:60] or "document"
+                mime = str(body.get("mime", ""))
+                if mime not in DOC_TYPES:
+                    raise ApiError("Please upload a PDF, PNG or JPG file.", 400)
+                dlang = body.get("docLanguage", lang)
+                if dlang not in C.LANGUAGES:
+                    raise ApiError("Unsupported document language.", 400)
+                text = parse_document(raw, name, mime, dlang)
+                script = document_to_script(text, lang, bool(body.get("cast")), _writer(body))
+                return self._json({"text": script, "chars": len(text)})
             if route == "/api/split":
                 voice = body.get("voice")
                 if voice not in C.VOICE_IDS:

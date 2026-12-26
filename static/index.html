@@ -63,6 +63,12 @@
         <div><label for="tone">Mood of the tale</label>
           <select id="tone"><option>warm and magical</option><option>mysterious and suspenseful</option><option>tender and romantic</option><option>funny and playful</option><option>epic and inspiring</option><option>gentle bedtime story</option></select></div>
       </div>
+      <div class="row">
+        <div><label for="writer">Story writer</label><select id="writer"></select></div>
+        <div><label for="docfile">Narrate a document <select id="dlang" style="width:auto;padding:4px 8px;font-size:12px;margin-left:6px" aria-label="Language of the document"></select></label>
+          <input type="file" id="docfile" accept="application/pdf,image/png,image/jpeg" aria-label="Upload a PDF or image to narrate"></div>
+      </div>
+      <div class="hint">Pick the document's language, then upload a PDF page or a photo of a book. Sarvam Document AI reads it and Katha performs it.</div>
       <div class="toolrow">
         <label class="switch" title="Narrator plus characters, each with a different voice"><input type="checkbox" id="cast"><i></i>Cast of voices</label>
         <button class="btn ghost sm" id="surprise">✦ Surprise me</button>
@@ -116,7 +122,8 @@
   <div class="sechead"><div class="eyebrow">About</div><h2>Built on Sarvam AI</h2></div>
   <div class="about">
     <div class="card"><h3>Sarvam's latest TTS model</h3><p>Performs the script with emotion and sound tags: happy, sad, fear, whisper, shout, laughs and sighs.</p></div>
-    <div class="card"><h3>Sarvam LLM &amp; speech to text</h3><p>Writes and translates the story, and understands ideas you speak aloud in Indian languages.</p></div>
+    <div class="card"><h3>Sarvam LLM &amp; speech to text</h3><p>Writes the story and understands ideas you speak aloud in Indian languages.</p></div>
+    <div class="card"><h3>Sarvam Translate, Document AI &amp; Token Factory</h3><p>Translates scripts with tags intact, reads PDFs and photos of pages, and offers extra story writers.</p></div>
     <div class="card"><h3>Made responsibly</h3><p>All voices are AI-generated and labelled as such. Your API key stays on your own computer.</p></div>
   </div>
 </div></section>

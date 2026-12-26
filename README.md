@@ -18,6 +18,9 @@ Most text-to-speech reads. Stories need to be performed. Katha uses direction ta
 | **Sarvam's latest TTS model** (beta) | Performs the script with emotion and sound tags, one voice per character |
 | **Sarvam LLM** (`sarvam-105b-conversations`) | Writes the story, as prose or as a cast script, and translates it with the tags preserved |
 | **Sarvam speech to text** (`saarika`) | Lets you speak your story idea instead of typing |
+| **Sarvam Translate** (Mayura) | Translates a script into 11 languages. Only the words are sent, so speaker labels and direction tags stay exactly in place |
+| **Sarvam Document AI** | Reads a PDF page or a photo of a book, and Katha turns it into a performed story ("Read more books") |
+| **Sarvam Token Factory** | Extra story writers (Gemma 4, GLM 5.3 Flash) you can pick instead of Sarvam 105B |
 
 ## Languages
 Hindi, English, Bengali, Tamil, Telugu, Gujarati, Kannada, Malayalam, Marathi, Punjabi, Odia.
@@ -25,7 +28,9 @@ Hindi, English, Bengali, Tamil, Telugu, Gujarati, Kannada, Malayalam, Marathi, P
 ## Features
 - Speak or type an idea, or tap **Surprise me**
 - Story as prose, or as a **cast script** where each character gets a different voice
-- **Translate** a story into any of the 11 languages, tags kept
+- **Translate** a story into any of the 11 languages, tags kept (Sarvam Translate)
+- **Narrate a document**: upload a PDF or image, Sarvam Document AI reads it, Katha performs it
+- Choose the **story writer**: Sarvam 105B or Token Factory models
 - Editable script with one-tap emotion and sound tags
 - Live audio visualizer, synced transcript, pause, and **download as .wav**
 - **Story library** (saved in your browser) and a shareable **story card** (.png)
@@ -52,14 +57,14 @@ Katha is a plain Python app, so it runs on hosts like Render:
 2. Build command: `pip install "sarvamai==<version from your Sarvam beta guide>"`
 3. Start command: `python app.py`
 4. Environment variables: `SARVAM_API_KEY`, `TTS_MODEL`, `HOST=0.0.0.0`, `BEHIND_PROXY=1`
-5. Optional usage limits to protect your credits: `LIM_STORY` (per visitor per hour), `LIM_TTS`, `DAY_STORY`, `DAY_TTS` (per day, all visitors).
+5. Optional usage limits to protect your credits: `LIM_STORY` (per visitor per hour), `LIM_TTS`, `DAY_STORY`, `DAY_TTS` (per day, all visitors), `LIM_DOC`, `DAY_DOC` for document reading.
 
 ## Project structure
 ```
 app.py             web server and API routes (standard library only)
 core/config.py     settings, languages, voice catalogue
 core/tags.py       tag cleaning and script splitting (500-character limit, emotion carry-over)
-core/sarvam.py     Sarvam chat, text to speech and speech to text calls
+core/sarvam.py     Sarvam chat, Token Factory, Translate, Document AI, text to speech and speech to text
 core/limits.py     per-visitor and daily usage limits for public hosting
 static/            page, styles (css/) and scripts (js/)
 tests/             unit tests

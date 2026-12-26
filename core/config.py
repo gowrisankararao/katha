@@ -20,6 +20,13 @@ KEY = os.environ.get("SARVAM_API_KEY", "")
 CHAT_MODEL = os.environ.get("CHAT_MODEL", "sarvam-105b-conversations")
 TTS_MODEL = os.environ.get("TTS_MODEL", "")      # private: set in .env only
 STT_MODEL = os.environ.get("STT_MODEL", "saarika:v2.5")
+TRANSLATE_MODEL = os.environ.get("TRANSLATE_MODEL", "mayura:v1")
+# story writers: key -> (label, model id). Token Factory models use the /v2 endpoint.
+WRITERS = {
+    "sarvam": ("Sarvam 105B", CHAT_MODEL),
+    "gemma": ("Gemma 4 · Token Factory", os.environ.get("WRITER_GEMMA", "gemma4")),
+    "glm": ("GLM 5.3 Flash · Token Factory", os.environ.get("WRITER_GLM", "glm5.3-flash")),
+}
 PORT = int(os.environ.get("PORT", "8000"))
 HOST = os.environ.get("HOST") or ("0.0.0.0" if os.environ.get("RENDER") else "127.0.0.1")          # set HOST=0.0.0.0 when hosting online
 BEHIND_PROXY = os.environ.get("BEHIND_PROXY", "1" if os.environ.get("RENDER") else "") == "1"  # trust X-Forwarded-For (hosting)
@@ -28,6 +35,8 @@ LIM_STORY = int(os.environ.get("LIM_STORY", "12"))   # story/translate/mic calls
 LIM_TTS = int(os.environ.get("LIM_TTS", "90"))       # voice clips per IP per hour
 DAY_STORY = int(os.environ.get("DAY_STORY", "400"))  # all visitors, per day
 DAY_TTS = int(os.environ.get("DAY_TTS", "1500"))
+LIM_DOC = int(os.environ.get("LIM_DOC", "4"))        # document reads per IP per hour
+DAY_DOC = int(os.environ.get("DAY_DOC", "60"))
 API = "https://api.sarvam.ai"
 
 LANGUAGES = {

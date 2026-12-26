@@ -31,8 +31,9 @@ const busy = (btn, on) => { btn.disabled = on; btn.classList.toggle("busy", on);
 async function init() {
   let saved = null; try { saved = localStorage.getItem("katha.theme"); } catch {} if (saved) setTheme(saved);
   try { cfg = await api("/api/config"); } catch (e) { $("banner").hidden = false; $("bannerText").textContent = e.message; return; }
-  for (const [c, n] of Object.entries(cfg.languages)) { $("lang").add(new Option(n, c)); $("xlang").add(new Option(n, c)); }
-  $("lang").value = "hi-IN"; $("xlang").value = "en-IN";
+  for (const [c, n] of Object.entries(cfg.languages)) { $("lang").add(new Option(n, c)); $("xlang").add(new Option(n, c)); $("dlang").add(new Option(n, c)); }
+  for (const [k, n] of Object.entries(cfg.writers || {})) $("writer").add(new Option(n, k));
+  $("lang").value = "hi-IN"; $("xlang").value = "en-IN"; $("dlang").value = "en-IN";
   TAGS.forEach((t) => { const b = document.createElement("button"); b.className = "tag"; b.textContent = t; b.onclick = () => insertTag(t); $("tags").appendChild(b); });
   $("track").innerHTML = [...Object.values(cfg.native), ...Object.values(cfg.native)].map((n) => `<span>${n}</span>`).join("");
   const g = $("glyphs"), chars = "कथाகதைకథবাংলাગુજરાતીಕಥೆകഥਕਹਾਣੀଗଳ୍ପ";
@@ -66,7 +67,7 @@ $("compose").onclick = async () => {
   if (!topic) { status("Tell me what the story is about, or tap Surprise me.", 1); $("topic").focus(); return; }
   busy($("compose"), true); status("Writing your story…");
   try {
-    const r = await api("/api/story", { topic, language: $("lang").value, tone: $("tone").value, cast: $("cast").checked });
+    const r = await api("/api/story", { topic, language: $("lang").value, tone: $("tone").value, cast: $("cast").checked, writer: $("writer").value });
     $("script").value = r.text; lastTopic = topic; status("Story ready. Edit it, then press Perform.");
   } catch (e) { status(e.message, 1); }
   busy($("compose"), false);
@@ -79,6 +80,18 @@ $("translate").onclick = async () => {
     $("script").value = r.text; $("lang").value = $("xlang").value; renderVoices(); status("Translated. Choose a voice and press Perform.");
   } catch (e) { status(e.message, 1); }
   busy($("translate"), false);
+};
+$("docfile").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  e.target.value = "";
+  if (f.size > 6e6) { status("Please choose a file under 6 MB.", 1); return; }
+  const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(f); });
+  busy($("compose"), true); status("Document AI is reading your file… this can take up to a minute.");
+  try {
+    const r = await api("/api/document", { file: b64, name: f.name, mime: f.type, language: $("lang").value, docLanguage: $("dlang").value, cast: $("cast").checked, writer: $("writer").value });
+    $("script").value = r.text; lastTopic = f.name.replace(/\.[^.]+$/, ""); status("Document ready. Edit it, then press Perform.");
+  } catch (err) { status(err.message, 1); }
+  busy($("compose"), false);
 };
 $("save").onclick = () => {
   const text = $("script").value.trim(); if (!text) { toast("Nothing to save yet.", true); return; }
