@@ -198,7 +198,48 @@ def _sdk():
     return SarvamAI(api_subscription_key=C.KEY, timeout=90)
 
 
+CLONE_RE = re.compile(r"^svc-[A-Za-z0-9_-]{4,80}$")
+
+
+def is_clone(voice):
+    return bool(CLONE_RE.match(str(voice or "")))
+
+
+def create_clone(wav_bytes, name, language):
+    """Sarvam Content Studio voice cloning: a ~10-15 s reference clip becomes a reusable voice."""
+    client = _sdk()
+    try:
+        created = client.voice_cloning.create_voice(file=("reference.wav", io.BytesIO(wav_bytes), "audio/wav"),
+                                                    name=name, language=language)
+        vid = created.data.voice_id
+    except Exception as e:
+        raise ApiError(f"Could not clone this voice: {str(e)[:300]}")
+    if not is_clone(vid):
+        raise ApiError("Voice cloning returned an unexpected voice id.")
+    return vid
+
+
+def clone_tts(text, language, voice_id):
+    text = re.sub(r"<[^>]*>|\[[A-Z]+\]", " ", text)    # cloned voices read plain words, no direction tags
+    text = re.sub(r"\s+", " ", text).strip()
+    if not text:
+        raise ApiError("Nothing to read.", 400)
+    client = _sdk()
+    try:
+        r = client.voice_cloning.convert(voice_id=voice_id, text=text, language_code=language)
+    except Exception as e:
+        raise ApiError(f"Your cloned voice failed: {str(e)[:300]}")
+    audio = getattr(r, "audio_b64", None) or getattr(r, "audio", None)
+    if isinstance(audio, (bytes, bytearray)):
+        audio = base64.b64encode(audio).decode()
+    if not audio:
+        raise ApiError("Sarvam returned no audio.")
+    return audio
+
+
 def tts_one(text, language, voice, pace):
+    if is_clone(voice):
+        return clone_tts(text, language, voice)
     if not C.TTS_MODEL:
         raise ApiError("TTS_MODEL is not set in .env (copy it from your private guide).", 400)
     client = _sdk()
@@ -222,10 +263,49 @@ def transcribe(audio_b64, mime, language):
     client = _sdk()
     data = base64.b64decode(audio_b64)
     ext = "webm" if "webm" in mime else "ogg" if "ogg" in mime else "wav" if "wav" in mime else "mp3"
+    mt = mime.split(";")[0] or "audio/webm"
+    try:  # Sarvam Dictate gives clean text (no fillers); plain speech-to-text is the safety net
+        r = client.dictate.transcribe(file=(f"idea.{ext}", data, mt), language_code=language)
+        text = (getattr(r, "text", "") or getattr(r, "transcript", "") or "").strip()
+        if text:
+            return text
+    except Exception as e:
+        print("Dictate unavailable, using speech to text:", str(e)[:120], file=sys.stderr)
     try:
         resp = client.speech_to_text.transcribe(
-            file=(f"idea.{ext}", data, mime.split(";")[0] or "audio/webm"),
+            file=(f"idea.{ext}", data, mt),
             model=C.STT_MODEL, language_code=language)
     except Exception as e:
         raise ApiError(f"Could not transcribe: {str(e)[:300]}")
     return (getattr(resp, "transcript", "") or "").strip()
+
+
+MOODS = {"joyful": "Happy, playful, funny", "calm": "Gentle, soothing, bedtime", "tense": "Scary, suspenseful, dark",
+         "sad": "Sorrowful, emotional", "inspiring": "Epic, brave, uplifting"}
+
+
+def analyze_story(text):
+    """Sarvam Prism (Decisions API): typed questions about the story, with probabilities."""
+    plain = re.sub(r"<[^>]*>|\[[A-Z]+\]", " ", text)
+    plain = re.sub(r"\s+", " ", plain).strip()[:6000]
+    if not plain:
+        raise ApiError("There is no story to check.", 400)
+    client = _sdk()
+    try:
+        r = client.decisions.create(
+            model="sarvam-prism", state=plain,
+            questions={
+                "kids": {"type": "noul", "instructions": "Is this story suitable for young children to hear at bedtime?"},
+                "mood": {"type": "choice", "instructions": "What is the main mood of this story?", "criteria": MOODS},
+                "intensity": {"type": "score", "instructions": "How intense or dramatic is this story?",
+                              "criteria": ["very gentle", "mild", "moderate", "strong", "very intense"]},
+            })
+        a = r.answers
+        probs = dict(a["mood"].probabilities)
+        return {"kidSafe": round(float(a["kids"].noul), 3), "mood": a["mood"].choice,
+                "moodProb": round(float(probs.get(a["mood"].choice, 0)), 3),
+                "intensity": round(float(a["intensity"].score), 2)}
+    except ApiError:
+        raise
+    except Exception as e:
+        raise ApiError(f"Story check failed: {str(e)[:300]}")

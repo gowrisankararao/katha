@@ -52,7 +52,43 @@ function renderVoices() {
   styles.forEach((s) => { const b = document.createElement("button"); b.className = "chip" + (s === style ? " on" : ""); b.textContent = s; b.onclick = () => { style = s; renderVoices(); }; $("styles").appendChild(b); });
   $("voice").innerHTML = "";
   list.filter((v) => v.style === style).forEach((v) => $("voice").add(new Option(v.name + " · " + v.style, v.id)));
+  const mine = myVoice(); $("delvoice").hidden = !mine;
+  if (mine) $("voice").add(new Option("My voice · cloned", mine));
 }
+function myVoice() { try { return localStorage.getItem("katha.myvoice") || ""; } catch { return ""; } }
+function toWav(buf) {
+  const ch = buf.getChannelData(0), n = ch.length, out = new DataView(new ArrayBuffer(44 + n * 2));
+  const w = (o, t) => [...t].forEach((c, i) => out.setUint8(o + i, c.charCodeAt(0)));
+  w(0, "RIFF"); out.setUint32(4, 36 + n * 2, true); w(8, "WAVEfmt "); out.setUint32(16, 16, true); out.setUint16(20, 1, true);
+  out.setUint16(22, 1, true); out.setUint32(24, buf.sampleRate, true); out.setUint32(28, buf.sampleRate * 2, true);
+  out.setUint16(32, 2, true); out.setUint16(34, 16, true); w(36, "data"); out.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, ch[i])) * 32767, true);
+  return out.buffer;
+}
+$("recvoice").onclick = async () => {
+  if (!$("consent").checked) { status("Please tick the box to confirm this is your own voice.", 1); return; }
+  if (!navigator.mediaDevices) { toast("Microphone is not available in this browser.", true); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const r = new MediaRecorder(stream), parts = [];
+    r.ondataavailable = (e) => parts.push(e.data);
+    r.onstop = async () => {
+      stream.getTracks().forEach((t) => t.stop()); $("recvoice").disabled = false; $("recvoice").textContent = "Record 12 seconds";
+      status("Cloning your voice with Sarvam…");
+      try {
+        const ac = new AudioContext(), buf = await ac.decodeAudioData(await new Blob(parts).arrayBuffer()); ac.close();
+        const bytes = new Uint8Array(toWav(buf)); let bin = ""; for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+        const res = await api("/api/clone", { audio: btoa(bin), consent: true, language: $("lang").value });
+        try { localStorage.setItem("katha.myvoice", res.voice); } catch {}
+        renderVoices(); $("voice").value = res.voice; status("Your voice is ready. Press Perform.");
+      } catch (e) { status(e.message, 1); }
+    };
+    r.start(); $("recvoice").disabled = true; let left = 12; $("recvoice").textContent = "Recording… " + left + "s";
+    const t = setInterval(() => { left--; $("recvoice").textContent = "Recording… " + left + "s"; if (left <= 0) { clearInterval(t); r.stop(); } }, 1000);
+    status("Speak naturally for 12 seconds, for example read a few lines of a story.");
+  } catch { toast("Microphone permission was denied.", true); }
+};
+$("delvoice").onclick = () => { try { localStorage.removeItem("katha.myvoice"); } catch {} renderVoices(); toast("Your voice was removed from this browser."); };
 function insertTag(t) { const el = $("script"), a = el.selectionStart, b = el.selectionEnd; el.setRangeText(t.startsWith("<") ? t : " " + t + " ", a, b, "end"); el.focus(); }
 $("lang").onchange = renderVoices;
 $("pace").oninput = (e) => ($("paceV").textContent = (+e.target.value).toFixed(2) + "×");
@@ -93,6 +129,18 @@ $("docfile").onchange = async (e) => {
   } catch (err) { status(err.message, 1); }
   busy($("compose"), false);
 };
+$("check").onclick = async () => {
+  const text = $("script").value.trim(); if (!text) { status("Write or compose a story first.", 1); return; }
+  busy($("check"), true); status("Sarvam Prism is checking the story…");
+  try {
+    const r = await api("/api/analyze", { text, language: $("lang").value });
+    const kid = Math.round(r.kidSafe * 100), lvl = ["very gentle", "mild", "moderate", "strong", "very intense"][Math.max(0, Math.min(4, Math.round(r.intensity)))];
+    const v = $("verdict"); v.hidden = false;
+    v.textContent = `Prism says: ${kid}% sure it is fine for children · mood: ${r.mood} (${Math.round(r.moodProb * 100)}%) · intensity: ${lvl}`;
+    status("Story checked.");
+  } catch (e) { status(e.message, 1); }
+  busy($("check"), false);
+};
 $("save").onclick = () => {
   const text = $("script").value.trim(); if (!text) { toast("Nothing to save yet.", true); return; }
   lib.save({ title: lastTopic || text.replace(/<[^>]*>|\[[^\]]*\]/g, "").slice(0, 40), lang: $("lang").value, voice: $("voice").value, text });
@@ -132,7 +180,7 @@ $("mic").onclick = async () => {
       try { const r = await api("/api/transcribe", { audio: b64, mime: blob.type, language: $("lang").value }); if (r.text) { $("topic").value = r.text; status("Got it. Press Compose story."); } else status("I could not hear anything. Try again.", 1); }
       catch (e) { status(e.message, 1); }
     };
-    rec.start(); $("mic").classList.add("rec"); status("Recording… tap the mic again to stop.");
+    rec.start(); setTimeout(() => { if (rec.state === "recording") rec.stop(); }, 28000); $("mic").classList.add("rec"); status("Recording… tap the mic again to stop (30 s max).");
   } catch { toast("Microphone permission was denied.", true); }
 };
 

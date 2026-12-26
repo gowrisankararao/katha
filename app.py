@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from core import config as C
 from core import limits
-from core.sarvam import (ApiError, document_to_script, make_story, parse_document, transcribe, translate,
+from core.sarvam import (ApiError, analyze_story, create_clone, is_clone, document_to_script, make_story, parse_document, transcribe, translate,
                          translate_script, tts_one)
 from core.tags import EMOTIONS, SOUNDS, split_script
 
@@ -109,6 +109,15 @@ class Handler(BaseHTTPRequestHandler):
                     if e.status in (400, 429):
                         raise
                     return self._json({"text": translate(text, lang), "engine": "Sarvam 105B"})
+            if route == "/api/clone":
+                if body.get("consent") is not True:
+                    raise ApiError("Please confirm this is your own voice, or that you have the right to use it.", 400)
+                raw = base64.b64decode(str(body.get("audio", "")), validate=False)
+                if len(raw) < 20_000 or len(raw) > 6_000_000:
+                    raise ApiError("Please record 10 to 15 seconds of clear speech.", 400)
+                return self._json({"voice": create_clone(raw, "katha-my-voice", lang)})
+            if route == "/api/analyze":
+                return self._json(analyze_story(str(body.get("text", ""))))
             if route == "/api/document":
                 raw = base64.b64decode(str(body.get("file", "")), validate=False)
                 if not raw or len(raw) > 8_000_000:
@@ -125,7 +134,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"text": script, "chars": len(text)})
             if route == "/api/split":
                 voice = body.get("voice")
-                if voice not in C.VOICE_IDS:
+                if voice not in C.VOICE_IDS and not is_clone(voice):
                     raise ApiError("Unknown voice.", 400)
                 parts = split_script(str(body.get("text", ""))[:6000])
                 if not parts:
@@ -133,10 +142,10 @@ class Handler(BaseHTTPRequestHandler):
                 cast = assign_voices(parts, lang, voice)
                 names = {v[0]: v[1] for v in C.VOICES}
                 return self._json({"parts": parts, "cast": [
-                    {"name": k, "voice": v, "voiceName": names.get(v, v)} for k, v in cast.items()]})
+                    {"name": k, "voice": v, "voiceName": "My voice" if is_clone(v) else names.get(v, v)} for k, v in cast.items()]})
             if route == "/api/tts":
                 voice = body.get("voice")
-                if voice not in C.VOICE_IDS:
+                if voice not in C.VOICE_IDS and not is_clone(voice):
                     raise ApiError("Unknown voice.", 400)
                 pace = max(0.5, min(2.0, float(body.get("pace", 1.0))))
                 return self._json({"audio": tts_one(str(body.get("text", "")).strip()[:500], lang, voice, pace)})

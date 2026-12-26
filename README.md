@@ -18,6 +18,9 @@ Most text-to-speech reads. Stories need to be performed. Katha uses direction ta
 | **Sarvam's latest TTS model** (beta) | Performs the script with emotion and sound tags, one voice per character |
 | **Sarvam LLM** (`sarvam-105b-conversations`) | Writes the story, as prose or as a cast script, and translates it with the tags preserved |
 | **Sarvam speech to text** (`saarika`) | Lets you speak your story idea instead of typing |
+| **Sarvam Dictate** | Turns your spoken idea into clean text, with fillers removed (plain speech to text is the fallback) |
+| **Sarvam Prism** | The **Check story** button asks Prism typed questions about the story: is it fine for children, what is the mood, how intense is it, each with a probability |
+| **Sarvam Content Studio** (voice cloning) | **Narrate in my own voice**: record 12 seconds (with a consent tick) and Katha reads the story in your cloned voice |
 | **Sarvam Translate** (Mayura) | Translates a script into 11 languages. Only the words are sent, so speaker labels and direction tags stay exactly in place |
 | **Sarvam Document AI** | Reads a PDF page or a photo of a book, and Katha turns it into a performed story ("Read more books") |
 | **Sarvam Token Factory** | Extra story writers (Gemma 4, GLM 5.3 Flash) you can pick instead of Sarvam 105B |
@@ -29,6 +32,8 @@ Hindi, English, Bengali, Tamil, Telugu, Gujarati, Kannada, Malayalam, Marathi, P
 - Speak or type an idea, or tap **Surprise me**
 - Story as prose, or as a **cast script** where each character gets a different voice
 - **Translate** a story into any of the 11 languages, tags kept (Sarvam Translate)
+- **Narrate in my own voice** with Sarvam voice cloning (consent required)
+- **Check story** with Sarvam Prism: child-safety probability, mood and intensity
 - **Narrate a document**: upload a PDF or image, Sarvam Document AI reads it, Katha performs it
 - Choose the **story writer**: Sarvam 105B or Token Factory models
 - Editable script with one-tap emotion and sound tags
