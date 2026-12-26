@@ -6,8 +6,24 @@ Katha writes a story from a single idea, then **performs it** with emotion, whis
 
 Built for the **Sarvam Year-End Hackathon** (Beta Testers track).
 
-<!-- Add a screenshot or GIF here: docs/demo.gif -->
-<!-- Add your demo video link here -->
+![Katha studio](docs/studio.png)
+![A cast of voices](docs/cast.png)
+![Narrate in my own voice](docs/myvoice.png)
+
+**Live demo:** see the link in the repository description. **Demo video:** linked in the repository description.
+
+## Who it is for
+- **People who prefer listening to reading.** Paste a PDF page or a photo of a book page and Katha performs it (Read More Books).
+- **Parents.** Bedtime stories in the child's own language, checked by Sarvam Prism for how suitable they are for children.
+- **Creators and teachers** who publish in regional languages and want a story with real characters, not one flat voice.
+- **Anyone who wants to hear a story in their own voice** (with consent).
+
+## How to use it (60 seconds)
+1. Pick a language and type or speak an idea (or press **Surprise me**).
+2. Choose a **story writer**, tick **Cast of voices** if you want characters, and press **Compose story**. Or upload a PDF or photo under **Narrate a document**.
+3. Edit the script. Press **Check story** to see Prism's verdict. Press **Translate** to change the language.
+4. Pick a narrator voice (or record **your own voice**) and press **Perform**.
+5. Download the audio or make a **story card** to share.
 
 ## Why Katha
 Most text-to-speech reads. Stories need to be performed. Katha uses direction tags (`<whisper>`, `<fear>`, `[LAUGH]`) so a story sounds like a person telling it. It is made for bedtime stories, audio for people who prefer listening, and creators who publish in regional languages.
@@ -24,6 +40,19 @@ Most text-to-speech reads. Stories need to be performed. Katha uses direction ta
 | **Sarvam Translate** (Mayura) | Translates a script into 11 languages. Only the words are sent, so speaker labels and direction tags stay exactly in place |
 | **Sarvam Document AI** | Reads a PDF page or a photo of a book, and Katha turns it into a performed story ("Read more books") |
 | **Sarvam Token Factory** | Extra story writers (Gemma 4, GLM 5.3 Flash) you can pick instead of Sarvam 105B |
+
+### Where each product is used in the code
+| Product | File and function |
+|---|---|
+| Sarvam 105B | `core/sarvam.py` `chat`, `make_story`, `document_to_script` |
+| Token Factory | `core/sarvam.py` `chat` (models on `/v2`), story writer dropdown |
+| Sarvam Prism | `core/sarvam.py` `analyze_story` (Decisions API) |
+| Saaras / speech to text | `core/sarvam.py` `transcribe` (fallback) |
+| Dictate | `core/sarvam.py` `transcribe` (first choice) |
+| Bulbul / latest TTS | `core/sarvam.py` `tts_one` |
+| Mayura / Sarvam Translate | `core/sarvam.py` `mayura`, `translate_script` |
+| Document AI | `core/sarvam.py` `parse_document` |
+| Content Studio (voice cloning) | `core/sarvam.py` `create_clone`, `clone_tts` |
 
 ## Languages
 Hindi, English, Bengali, Tamil, Telugu, Gujarati, Kannada, Malayalam, Marathi, Punjabi, Odia.
