@@ -120,3 +120,4 @@ All voices are **AI-generated**. Katha labels them as such. Your API key stays o
 
 ## License
 MIT
+Updated on Dec 27: more testing and polish.
