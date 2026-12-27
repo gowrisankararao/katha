@@ -121,3 +121,6 @@ All voices are **AI-generated**. Katha labels them as such. Your API key stays o
 ## License
 MIT
 Updated on Dec 27: more testing and polish.
+Added Voice Agents chat, polished the studio, and tested all 11 languages.
+## Changelog
+- Dec 27: Added Voice Agents chat and improved the README.
