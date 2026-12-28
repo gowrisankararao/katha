@@ -24,10 +24,14 @@ Millions of people in India prefer listening to reading, and most apps only read
 
 ## How to use it (60 seconds)
 1. Pick a language and type or speak an idea (or press **Surprise me**).
-2. Choose a **story writer**, tick **Cast of voices** if you want characters, and press **Compose story**. Or upload a PDF or photo under **Narrate a document**.
-3. Edit the script. Press **Check story** to see Prism's verdict. Press **Translate** to change the language.
-4. Pick a narrator voice (or record **your own voice**) and press **Perform**.
-5. Download the audio or make a **story card** to share.
+2. Choose a **story writer**, tick **Cast of voices** if you want characters, and press **Perform story** to write and narrate it. To review it first, choose **Write and edit first** instead.
+3. Edit the script. Press **Check story** to see Prism's verdict, or **Translate** to change the language. Use **Document to Story** to upload a PDF or photo.
+4. Choose a narrator voice (or record **your own voice**) and use the audio player to perform the script.
+5. Save the story in this browser, download the audio, or make a **story card** to share.
+
+The sidebar links take you to each tool; on mobile, open them with the menu button. The workspace defaults to a dark theme, and the top bar changes the story language and theme. Your theme choice is remembered in this browser. **Reset data** removes only saved stories, not the theme, voice, or workspace statistics. The statistics count stories created, distinct languages and voices used, and the duration of completed performances in this browser; activity from before the workspace redesign is not reconstructed.
+
+Open **Katha Bot** for ideas, a quick story, or microphone dictation. Ideas and quick stories use the existing story-writing endpoint. If it cannot return five separate ideas, Katha Bot shows five built-in, English-language suggestions based on your topic. The endpoint requests a story of approximately 130–180 words, so quick stories cannot be guaranteed to last exactly one minute. Dictation uses the current story language.
 
 ## Why Katha
 Most text-to-speech reads. Stories need to be performed. Katha uses direction tags (`<whisper>`, `<fear>`, `[LAUGH]`) so a story sounds like a person telling it. It is made for bedtime stories, audio for people who prefer listening, and creators who publish in regional languages.
@@ -90,6 +94,7 @@ python app.py
 Open http://localhost:8000
 
 Run the tests: `python -m unittest discover -s tests`
+Run the Katha Bot frontend checks (requires Node.js): `node --test tests\test_bot.cjs`
 
 ## Host it online (free)
 Katha is a plain Python app, so it runs on hosts like Render:

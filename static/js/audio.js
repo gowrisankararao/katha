@@ -1,9 +1,10 @@
 /* Audio engine: plays decoded parts in order, draws the visualizer, exports WAV. */
 export class Player {
-  constructor(canvas) { this.cv = canvas; this.ctx = null; this.analyser = null; this.reset(); this.loop = this.loop.bind(this); requestAnimationFrame(this.loop); }
+  constructor(canvas) { this.cv = canvas; this.ctx = null; this.analyser = null; this.onProgress = () => {}; this.reset(); this.loop = this.loop.bind(this); requestAnimationFrame(this.loop); }
   reset() {
     this.gen = (this.gen || 0) + 1;
     this.buffers = []; this.cursor = 0; this.busy = false; this.total = 0;
+    this.onProgress(0);
     this.onNow = () => {}; this.onEnd = () => {};
     if (this.src) { try { this.src.onended = null; this.src.stop(); } catch {} this.src = null; }
   }
@@ -34,6 +35,7 @@ export class Player {
       this.busy = false; this.cursor++;
       if (this.cursor >= this.total) { this.onNow(-1); this.onEnd(); } else this.pump();
     };
+    this.startedAt = this.ctx.currentTime;
     s.start();
   }
   get ready() { return this.buffers.filter(Boolean).length; }
@@ -50,6 +52,11 @@ export class Player {
     return new Blob([h, pcm], { type: "audio/wav" });
   }
   loop() {
+    if (this.total) {
+      const current = this.buffers[this.cursor];
+      const fraction = this.busy && current ? Math.min(1, (this.ctx.currentTime - this.startedAt) / current.duration) : 0;
+      this.onProgress(Math.min(1, (this.cursor + fraction) / this.total));
+    }
     const cv = this.cv, g = cv.getContext("2d"), dpr = devicePixelRatio || 1;
     const W = cv.width = cv.clientWidth * dpr, H = cv.height = cv.clientHeight * dpr;
     g.clearRect(0, 0, W, H);
@@ -62,7 +69,7 @@ export class Player {
       const idle = 0.04 + 0.035 * Math.sin(t * 1.6 + i * 0.35);
       const h = Math.max(idle, v) * H * 0.84, x = i * bw + bw * 0.2;
       const gr = g.createLinearGradient(0, H / 2 - h / 2, 0, H / 2 + h / 2);
-      gr.addColorStop(0, "rgba(243,220,163,.95)"); gr.addColorStop(.5, "rgba(212,175,106,.9)"); gr.addColorStop(1, "rgba(201,115,138,.75)");
+      gr.addColorStop(0, "rgba(155,142,225,.95)"); gr.addColorStop(.5, "rgba(98,83,181,.9)"); gr.addColorStop(1, "rgba(155,142,225,.75)");
       g.fillStyle = gr; g.beginPath(); g.roundRect(x, H / 2 - h / 2, bw * 0.6, h, bw * 0.3); g.fill();
     }
     requestAnimationFrame(this.loop);
