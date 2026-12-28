@@ -1,9 +1,15 @@
-import os, sys, unittest
+import os
+import sys
+import unittest
+from unittest.mock import patch
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-os.environ.update(LIM_STORY="2", DAY_STORY="3", LIM_TTS="5", DAY_TTS="100")
 from core import limits
 
 
+@patch.dict(limits.RULES, {"/api/story": (2, 3), "/api/translate": (2, 3)})
+@patch.dict(limits._ip_hits, {}, clear=True)
+@patch.dict(limits._day_hits, {}, clear=True)
 class LimitTests(unittest.TestCase):
     def test_per_ip_hourly_limit(self):
         self.assertIsNone(limits.check("1.1.1.1", "/api/story", 1000))
