@@ -5,10 +5,14 @@
 Katha writes a story from a single idea, then **performs it** with emotion, whispers, laughter and a different voice for every character, using **Sarvam AI**.
 
 Built for the **Sarvam Year-End Hackathon** (Beta Testers track).
+## Why Katha matters
+Millions of people in India prefer listening to reading, and most apps only read text in one flat voice. Katha performs a story: it gives each character a different voice, adds real emotion, and works in 11 Indian languages. Parents can make bedtime stories, readers can listen to a book page, and creators can publish audio in their own language.
 
 ![Katha studio](docs/studio.png)
 ![A cast of voices](docs/cast.png)
 ![Narrate in my own voice](docs/myvoice.png)
+
+
 
 **Live demo:** see the link in the repository description. **Demo video:** linked in the repository description.
 
