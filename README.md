@@ -1,6 +1,8 @@
 # Katha (कथा) · Stories, performed
 
 > One idea in. A performed audio story out. In 11 Indian languages.
+Hear a sample story performed by Katha: [docs/sample-story.wav](docs/sample-story.wav)
+
 
 Katha writes a story from a single idea, then **performs it** with emotion, whispers, laughter and a different voice for every character, using **Sarvam AI**.
 
