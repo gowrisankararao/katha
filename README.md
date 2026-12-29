@@ -135,3 +135,5 @@ Added Voice Agents chat, polished the studio, and tested all 11 languages.
 - Dec 27: Added Voice Agents chat and improved the README.
 - Dec 28: Made an explainer video of the full workflow and polished the demo.
 - Dec 28: Tested every feature again and improved the documentation.
+
+- Dec 29: Final polish and testing before submission.
