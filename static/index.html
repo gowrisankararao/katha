@@ -78,7 +78,7 @@
         <p class="hint">Tap a tag to insert it. Tags are performed, not spoken. Lines like “Mira: …” get their own voice.</p>
         <div class="toolrow" id="translate-tools"><label for="xlang">Translate to</label><select id="xlang" aria-label="Translate to"></select><button class="btn ghost sm" id="translate">Translate</button><button class="btn ghost sm" id="check">Check story</button><button class="btn ghost sm" id="save">Save story</button></div>
         <div class="document-tools" id="document-tools"><h3>Document to Story</h3><p class="hint">Upload a PDF page or photo. Document AI reads it and turns it into a script.</p><div class="row"><div><label for="dlang">Document language</label><select id="dlang"></select></div><div><label for="docfile">Choose a PDF or image</label><input type="file" id="docfile" accept="application/pdf,image/png,image/jpeg"></div></div></div>
-        <div id="agentbox" hidden><h3>Ask the Storyteller</h3><div class="inwrap"><input id="agentq" placeholder="Ask for story ideas, or how to use Katha" autocomplete="off"></div><button class="btn ghost sm" id="agentgo">Ask the storyteller</button><div class="hint" id="agentans" role="status"></div></div>
+        <div id="agentbox" hidden><h3>Talk to the Storyteller</h3><p class="hint">Press the button and speak. This is a Sarvam Voice Agent, so it needs your microphone. It listens and answers by voice.</p><div id="agentwidget"></div></div>
       </div>
       <aside class="stage" id="voices">
         <div class="card">

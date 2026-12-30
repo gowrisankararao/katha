@@ -3,6 +3,8 @@ import base64
 import json
 import re
 import sys
+import urllib.error
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from core import config as C
@@ -29,6 +31,7 @@ def assign_voices(parts, language, narrator_voice):
 
 
 DOC_TYPES = {"application/pdf", "image/png", "image/jpeg"}
+RUNTIME = "https://apps.sarvam.ai/api/app-runtime/"
 
 
 def _writer(body):
@@ -61,8 +64,41 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self, obj, status=200):
         self._send(status, json.dumps(obj).encode("utf-8"), "application/json; charset=utf-8")
 
+
+    def _proxy(self, method):
+        """Sarvam Voice Agents widget helper. The browser asks us for a session; we add the key here,
+        on the server, so it never reaches the page. Only this one agent is reachable."""
+        if not agent.configured():
+            return self._json({"error": "The voice agent is not set up on this server."}, 503)
+        rest, _, query = self.path[len("/api/sarvam/"):].partition("?")
+        allowed = f"orgs/{C.ORG_ID}/workspaces/{C.WORKSPACE_ID}/apps/{C.APP_ID}/"
+        if ".." in rest or "//" in rest or not rest.startswith(allowed):
+            return self._json({"error": "Not allowed."}, 403)
+        msg = limits.check(self._ip(), "/api/sarvam")
+        if msg:
+            return self._json({"error": msg}, 429)
+        data = None
+        if method == "POST":
+            n = int(self.headers.get("Content-Length", 0))
+            if n > 100_000:
+                return self._json({"error": "Request too large."}, 413)
+            data = self.rfile.read(n)
+        req = urllib.request.Request(RUNTIME + rest + ("?" + query if query else ""), data=data, method=method,
+                                     headers={"X-API-Key": C.AGENT_KEY or C.KEY, "Accept": "application/json",
+                                              "Content-Type": self.headers.get("Content-Type", "application/json")})
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r:
+                status, body, ctype = r.status, r.read(), r.headers.get("Content-Type", "application/json")
+        except urllib.error.HTTPError as e:
+            status, body, ctype = e.code, e.read(), e.headers.get("Content-Type", "application/json")
+        except Exception:
+            return self._json({"error": "Could not reach the voice agent service."}, 502)
+        self._send(status, body, ctype)
+
     def do_GET(self):
         path = self.path.split("?")[0]
+        if path.startswith("/api/sarvam/"):
+            return self._json({"error": "Not allowed."}, 405) if self.head_only else self._proxy("GET")
         if path == "/api/config":
             return self._json({
                 "languages": C.LANGUAGES, "native": C.NATIVE,
@@ -70,6 +106,7 @@ class Handler(BaseHTTPRequestHandler):
                 "emotions": EMOTIONS, "sounds": SOUNDS,
                 "writers": {k: v[0] for k, v in C.WRITERS.items()},
                 "agentSet": agent.configured(),
+                "agent": {"appId": C.APP_ID, "orgId": C.ORG_ID, "workspaceId": C.WORKSPACE_ID} if agent.configured() else None,
                 "keySet": bool(C.KEY), "ttsSet": bool(C.TTS_MODEL)})
         f = (STATIC / ("index.html" if path == "/" else path.lstrip("/"))).resolve()
         if STATIC.resolve() not in f.parents or not f.is_file():
@@ -81,6 +118,8 @@ class Handler(BaseHTTPRequestHandler):
         self.do_GET()
 
     def do_POST(self):
+        if self.path.startswith("/api/sarvam/"):
+            return self._proxy("POST")
         try:
             n = int(self.headers.get("Content-Length", 0))
             if n > 15_000_000:

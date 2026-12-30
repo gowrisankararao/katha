@@ -66,6 +66,7 @@ async function init() {
   renderVoices(); renderLibrary();
   $("agentbox").hidden = !cfg.agentSet;
   $("agentnav").hidden = !cfg.agentSet;
+  if (cfg.agentSet) mountAgent(cfg.agent);
   const miss = []; if (!cfg.keySet) miss.push("SARVAM_API_KEY"); if (!cfg.ttsSet) miss.push("TTS_MODEL");
   if (miss.length) { $("banner").hidden = false; $("bannerText").textContent = "Setup needed: add " + miss.join(" and ") + " to the .env file, then restart the server."; }
 }
@@ -176,13 +177,30 @@ $("check").onclick = async () => {
   } catch { status("We couldn't check your story. Please try again.", 1); }
   busy($("check"), false);
 };
-$("agentgo").onclick = async () => {
-  const q = $("agentq").value.trim(); if (!q) return;
-  busy($("agentgo"), true); $("agentans").textContent = "The storyteller is thinking…";
-  try { const r = await api("/api/agent", { message: q, language: $("lang").value }); $("agentans").textContent = r.reply; }
-  catch { $("agentans").textContent = "The storyteller couldn't answer right now. Please try again."; }
-  busy($("agentgo"), false);
-};
+/* Sarvam Voice Agents widget: the server adds the key, so the page never holds it. */
+function mountAgent(a) {
+  if (!a || $("agentwidget").childElementCount) return;
+  // The widget calls Sarvam directly, so send that one call through our server, which adds the key.
+  if (!window.__katha_fetch) {
+    window.__katha_fetch = window.fetch.bind(window);
+    window.fetch = (u, o) => {
+      const url = typeof u === "string" ? u : (u && u.url) || "";
+      if (url.startsWith("https://apps.sarvam.ai/api/app-runtime/"))
+        return window.__katha_fetch("/api/sarvam/" + url.slice("https://apps.sarvam.ai/api/app-runtime/".length), { method: "GET" });
+      return window.__katha_fetch(u, o);
+    };
+  }
+  const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/@sarvam/voice-agents-embed@1.0.0";
+  sc.onload = () => {
+    const w = document.createElement("sarvam-widget");
+    w.setAttribute("api-key", "via-server"); w.setAttribute("base-url", location.origin + "/api/sarvam/"); w.setAttribute("app-id", a.appId); w.setAttribute("org-id", a.orgId);
+    w.setAttribute("workspace-id", a.workspaceId); w.setAttribute("user-id", "katha-" + Math.random().toString(36).slice(2, 10));
+    w.setAttribute("button-text", "Talk to the storyteller"); w.setAttribute("interaction-type", "call");
+    $("agentwidget").appendChild(w);
+  };
+  sc.onerror = () => { $("agentwidget").textContent = "The voice widget could not load. Please try again later."; };
+  document.head.appendChild(sc);
+}
 $("save").onclick = () => {
   const text = $("script").value.trim(); if (!text) { toast("Nothing to save yet.", true); return; }
   lib.save({ title: lastTopic || text.replace(/<[^>]*>|\[[^\]]*\]/g, "").slice(0, 40), lang: $("lang").value, voice: $("voice").value, text });

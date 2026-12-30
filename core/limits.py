@@ -9,6 +9,7 @@ RULES = {
     "/api/story": (C.LIM_STORY, C.DAY_STORY),
     "/api/translate": (C.LIM_STORY, C.DAY_STORY),
     "/api/agent": (C.LIM_DOC, C.DAY_DOC),
+    "/api/sarvam": (30, 300),
     "/api/clone": (C.LIM_CLONE, C.DAY_CLONE),
     "/api/analyze": (C.LIM_STORY, C.DAY_STORY),
     "/api/transcribe": (C.LIM_STORY, C.DAY_STORY),
